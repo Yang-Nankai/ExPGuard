@@ -53,7 +53,7 @@ ExPGuard is a multi-pass static analyzer specialised for Chrome Extensions. It t
    │  - resolveStorageTaints (chrome.storage Set ↔ Get)    │
    │  - InterContextBridge (runtime/port message channels) │
    │  - privilege-delta gate (is a boundary crossed?)      │
-   │  - generateGlobalReport → report.txt + summary.json   │
+   │  - source reports + summary.json                      │
    └───────────────────────────────────────────────────────┘
 ```
 
@@ -109,8 +109,9 @@ Frames inherit through `import` / `importScripts` / `chrome.runtime.getURL` / `c
 
 For every run, the following files land in `--out`:
 
-- `report.txt` — human-readable per-file taint report (`printTaintReportsCLI`)
-- `summary.json` — flat list of flows (`getGlobalSummary`) plus run metadata, file stats, error info
+- `report.flows.json` / `report.source.md` — machine-readable and human-readable source-level flow reports
+- `summary.json` — findings plus run metadata, file stats, coverage, and error info
 - `analysis.log` — winston log file (level configurable in `src/config.ts`)
-- `manifest.json` — copied from the unpacked extension (always retained)
-- `unpacked/` — the extracted extension tree (retention policy in `config.artifactRetentionPolicy`)
+- `manifest.json` — moved to the output root when the temporary unpacked tree is removed
+- `report.html` — optional standalone report when HTML output is enabled
+- `unpacked/` — temporary extracted extension tree; the default retention policy removes it after analysis

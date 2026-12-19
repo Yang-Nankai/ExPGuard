@@ -73,7 +73,7 @@ Plus mutation guards (`addNode`, `containsNode`, `getNodeIndex`).
 
 ### Line / column tagging
 
-`cfgBuilder.getCFG` walks `cfg.allNodes`, copies `astNode.loc.start.line/column` onto each `FlowNode`, and positions the exit node just past the maximum line/column. These coordinates feed the location strings shown in `report.txt`.
+`cfgBuilder.getCFG` walks `cfg.allNodes`, copies `astNode.loc.start.line/column` onto each `FlowNode`, and positions the exit node just past the maximum line/column. These coordinates feed the source and sink locations in generated flow reports.
 
 ## FlowNode types
 
