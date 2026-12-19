@@ -86,7 +86,7 @@ Every Chrome API that mutates browser state, e.g. `CHROME_BOOKMARK_CREATE_INFO`,
 
 ## Propagation kinds
 
-`PropagateType` is just the label shown in `report.txt`:
+`PropagateType` labels the propagation steps in a flow report:
 
 `ASSIGN`, `ARGUMENT`, `RETURN`, `ELEMENT` (object/array element), `GLOBAL`, `INITIAL` (constructor binding), `MUTATE`, `COPY`, `STORAGE` (cross-context storage hop), `ITERATE` (for-of / for-in), `MERGE`, `MESSAGE` (cross-context channel hop), `EVENT`, `OTHER`.
 

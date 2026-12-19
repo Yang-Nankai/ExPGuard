@@ -78,6 +78,7 @@ export class ExtensionScript {
    * Rules:
    * 1. source starts with "."  -> relative to current script directory
    * 2. source does NOT start with "." -> relative to extension baseDir
+   *    (including extension-root paths prefixed with "/")
    */
   resolveRelativeScriptKey(source: string): ScriptKey | null {
     let resolvedAbsPath: string;
@@ -88,7 +89,7 @@ export class ExtensionScript {
       resolvedAbsPath = path.resolve(importerDir, source);
     } else {
       // relative to extension baseDir
-      resolvedAbsPath = path.resolve(this.baseDir, source);
+      resolvedAbsPath = path.resolve(this.baseDir, source.replace(/^[\\/]+/, ""));
     }
 
     const normalized = resolvedAbsPath.replace(/\\/g, "/");

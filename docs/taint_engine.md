@@ -261,7 +261,9 @@ Two report shapes are produced:
 
 ### `generateGlobalReport(opts?)` → array of per-file reports
 
-Each per-file report is rendered by `printTaintReportCLI` (`src/taint/report.ts`) into the human-readable `report.txt`. Truncation is governed by `config.taintReportOptions`:
+Source-level flow reports are generated from global findings and in-memory extension sources. `report.flows.json` is machine-readable; `report.source.md` resolves flow steps to extension source lines. Sinkless sources are omitted by default.
+
+`generateGlobalReport(opts?)` also exposes per-file reports for callers that need the detailed internal findings. The `printTaintReportCLI` renderer in `src/taint/report.ts` accepts these records. Its truncation options are governed by `config.taintReportOptions`:
 
 - `level`: `"detailed"` (no truncation), `"partial"` (head + tail with omitted count), `"brief"` (1 head + 1 tail)
 - `headCount` / `tailCount` / `maxFlowPerIssue`

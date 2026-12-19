@@ -1,143 +1,75 @@
-# ExPGuard: Extension Privilege Guard
+# ExPGuard
 
+ExPGuard is a static taint analyzer for browser extensions. It models extension scripts and trust boundaries, then traces data from security-sensitive sources through JavaScript and browser APIs to security-relevant sinks. The repository includes an evaluation dataset and test extensions.
 
-ExPGuard is a comprehensive static analysis framework built for **Chrome, Edge, and Firefox** extensions to detect privacy leaks and security vulnerabilities. By building precise execution models and analyzing data flows, ExPGuard tracks sensitive information propagation across extension scripts and pages. Firefox add-ons (`.xpi`) are supported with the same detection engine: the `browser.*` WebExtension namespace is modeled as an alias of `chrome.*`, so source/sink coverage is identical across both browsers.
+## What it analyzes
 
-## Features
+- Chrome and Edge extensions, plus packaged Firefox add-ons (`.xpi`). Inputs can be unpacked directories, CRX packages, XPI packages, or Chrome Web Store URLs.
+- JavaScript data flow across control-flow graphs, lexical scopes, function calls, and imported scripts.
+- Extension boundaries, including content scripts, background workers and pages, extension pages, runtime messages, and extension storage.
+- Taint flows classified by configurable source, sink, and sanitizer rules, with privilege-aware filtering.
 
-Based on its extensive static analysis engine, ExPGuard provides:
-- **Extension Modeling** (`src/model` / `src/extension`): Automatically builds models of background scripts, content scripts, and extension pages.
-- **Control Flow & Data Flow** (`src/cfg` / `src/def-use`): High-precision intra-procedural and inter-procedural Control Flow Graph (CFG) generation and reaching definition / def-use analysis.
-- **Scope & Scope Tree Analysis** (`src/scope`): Context-aware analysis of JavaScript scopes (e.g., closures, ES6 block scopes, `let`/`const`).
-- **Taint Analysis Engine** (`src/taint`): Tracks sensitive data from various extension sources to critical sinks using established taint policies constraints.
-- **Graph Visualization** (`src/graph`): Generates `.dot` files for intermediate representations (AST, CFG).
+The `samples/` directory contains analysis and regression examples for code execution, extension privileges, storage, network requests, data leakage, and cross-context flows. The ground-truth evaluation corpus is under `datasets/`.
 
-## Prerequisites
+## Requirements
 
-- **Node.js**: (Recommended `v18.x` or higher)
-- **TypeScript**: Project relies on `npm` and `tsc` for compilation.
-- **Python** (Optional): If needed for external heuristic scripts mentioned in `requirements.txt`.
+- Node.js 18 or later
+- npm
 
-## Installation & Build
-
-1. **Clone the repository:**
-
-```bash
-   git clone https://github.com/Yang-Nankai/ExPGuard.git
-   cd ExPGuard
-```
-
-2. **Install project dependencies:**
-
-```bash
-npm install
-```
-
-3. **Build the project:**
-
-```bash
-npm run build
-# = tsc + scripts/copy-assets.js (copies runtime assets that tsc does not emit:
-#   the default taint rules and the src/transformation JS libraries) into dist/
-```
-
-> Use `npm run build` rather than a bare `tsc`. `tsc` only emits the compiled
-> `.js`; the analyzer also needs `src/taint/rules/default-rules.json` and the
-> `src/transformation/**` JS libraries copied into `dist/`. `npm run build`
-> does this automatically; running `tsc` alone leaves the default rule set
-> missing and every analysis silently reports zero findings.
-
-
-## Usage
-
-ExPGuard provides a command-line interface based on commander.
-
-To run the analyzer, you can use node on the compiled script, or ts-node on the source file directly.
-
-**Basic Syntax**:
-
-```bash
-node dist/main.js analyze --type <CRX|DIR|WEB|XPI> --input <path> [options]
-```
-
-**Options**:
-
-- --type \<type\>: (Required) The format of the input extension. Valid options are CRX (packaged Chrome extension), DIR (unpacked extension directory), WEB (Chrome Web Store online extension), and XPI (packaged Firefox add-on).
-- --input \<path\>: (Required) Path to the target extension (.crx / .xpi file, local directory path, or URL).
-- --out \<dir\>: Directory where the analysis results will be saved. (Default: results)
-- --id \<extensionId\>: Explicitly pass the extension ID. Accepts a Chrome ID (`[a-p]{32}`) or a Firefox ID (GUID / email style). Optional for XPI; if omitted, the gecko ID is auto-derived from the manifest's `browser_specific_settings.gecko.id` / `applications.gecko.id`.
-- --extension-version \<version\>: Optional extension version metadata to include in `summary.json` and generated reports. This is separate from the CLI's own `--version` flag.
-
-**Examples:**
-
-1. Analyze an unpacked extension directory:
-
-```bash
-node dist/main.js analyze --type=DIR --input=./samples/privilege_execution/ --out=./output/privilege_execution --id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --extension-version=1.0
-```
-
-2. Analyze a packaged CRX file:
-```bash
-node dist/main.js analyze --type CRX --input ./samples/code_injection/example.crx --out=./output/code_injection --id=caofmekclcabakldafkjbfkkmcebndal
-```
-
-3. Analyze CWS online extension:
-```bash
-node dist/main.js analyze --type WEB --input=https://chromewebstore.google.com/detail/sponsorblock-for-youtube/mnjggcdmjocbbbhaepdhchncahnbgone --out=./output/cws_example --id=mnjggcdmjocbbbhaepdhchncahnbgone
-```
-
-4. Analyze a packaged Firefox add-on (`.xpi`). The `--id` is optional; it is
-   auto-derived from the manifest's gecko settings:
-```bash
-node dist/main.js analyze --type XPI --input ./path/to/addon.xpi --out=./output/firefox_addon
-```
-
-## Documentation
-
-In-depth component-level docs live under [`docs/`](./docs):
-
-- [`docs/architecture.md`](./docs/architecture.md) - high-level pipeline tour
-- [`docs/extension_loader.md`](./docs/extension_loader.md) - loader, unpacking, frame tagging, dependency graph
-- [`docs/ast_cfg.md`](./docs/ast_cfg.md) - parser strategy, CFG construction, FlowNode model
-- [`docs/scope_def_use.md`](./docs/scope_def_use.md) - scope tree, def-use, inter-procedural call analyzer, builtin semantics
-- [`docs/taint_engine.md`](./docs/taint_engine.md) - TaintManager, cross-context bridges, policy, severity
-- [`docs/taint_policy_catalog.md`](./docs/taint_policy_catalog.md) - full catalog of supported sources / sinks / sanitizers
-- [`docs/output_format.md`](./docs/output_format.md) - `report.txt` and `summary.json` reference
-- [`docs/samples_guide.md`](./docs/samples_guide.md) - what each sample under `samples/` exercises plus verified baseline flow counts
-
-## Paper vulnerability classes and samples
-
-| Paper class | Report identifier | Sample |
-| --- | --- | --- |
-| Privilege Execution | `PRIVILEGE_ESCALATION` | `samples/privilege_execution/` |
-| Storage Poisoning | `STORAGE_POSOING` | `samples/storage_poisoning/` |
-| Request Forgery | `REQUEST_FORGERY` | `samples/request_forgery/` |
-| Data Leak | `DATA_LEAK` | `samples/data_leak/` |
-
-The historical `STORAGE_POSOING` spelling is retained for compatibility.
-Data Leak requires sensitive browser or extension data to reach an
-attacker-observable output. The data leakage sample returns permission-gated
-cookies and history through an externally connectable response. The Ablation
-baseline also reports sensitive or system data sent through outbound network
-requests (`fetch`, XHR, Axios, and WebSocket), subject to its header and
-privilege-delta filters. The paper's curated four-class ground truth selects
-flows according to its threat model; DOM XSS remains an engine regression
-class and is not part of that paper taxonomy.
+## Install and build
 
 ```sh
+git clone https://github.com/Yang-Nankai/ExPGuard.git
+cd ExPGuard
+npm ci
 npm run build
-node scripts/verify_data_leak.cjs
 ```
 
-The sample verifier invokes ExPGuard, saves its original report, and checks
-asynchronous responses with synthetic API mocks. These mocks do not constitute
-a browser exploit reproduction. See [the sample README](samples/data_leak/README.md)
-and [the samples guide](docs/samples_guide.md).
+Use `npm run build` to compile the TypeScript and copy the runtime assets the analyzer needs. `npm run typecheck` checks types without emitting files, and `npm test` runs the Jest suite.
 
-## Manually validated dataset
+## Run an analysis
 
-[datasets/](datasets/) contains five confirmed MV3 Chrome extension instances.
-Each extension directory includes the unpacked source and the scan reports
-produced by ExPGuard, CoCo, and DoubleX. The `chrome`, `edge`, and `firefox`
-directories are kept separate so additional platform instances can be added
-without changing the layout.
+```sh
+node dist/main.js analyze --type DIR --input ./samples/data_leak --out ./results/data_leak --id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+```
+
+`--id` is required by the CLI. Use a valid Chrome extension ID for CRX and WEB inputs; for a CRX, pass `unknown` to derive it from the package header. For an XPI without a supplied ID, pass `--id unknown` and ExPGuard will read the Gecko ID from the manifest when available. `--extension-version <version>` adds version metadata to the reports.
+
+Supported input types and options:
+
+| Option | Description |
+| --- | --- |
+| `--type DIR` | Analyze an unpacked extension directory. |
+| `--type CRX` | Analyze a local Chrome extension package. |
+| `--type XPI` | Analyze a local Firefox add-on package. |
+| `--type WEB` | Download and analyze a Chrome Web Store extension using its URL and extension ID. |
+| `--input <path-or-url>` | Input directory, package path, or store URL. |
+| `--out <directory>` | Output directory; defaults to `./results`. |
+| `--id <extension-id>` | Required extension identifier option. For a CRX, pass its Chrome ID or `unknown` to derive the ID from the package. For an XPI, pass `unknown` to derive a Gecko ID from the manifest when one is present. |
+| `--extension-version <version>` | Optional extension version metadata for reports. |
+| `--taint-rules <path>` | Layer a JSON, JavaScript, or TypeScript rules file over the bundled defaults. |
+| `--html` | Also generate a self-contained HTML report. |
+
+For example, analyze an unpacked Firefox add-on with an ID from its manifest:
+
+```sh
+node dist/main.js analyze --type XPI --input ./path/to/addon.xpi --out ./results/addon --id unknown
+```
+
+## Results
+
+An analysis writes `analysis.log`, `summary.json`, and—depending on the configured report format—`report.flows.json` and `report.source.md` into the output directory. Pass `--html` to also write `report.html`. The JSON summary records analysis status, files, coverage, and findings. Report artifacts are resolved source-to-sink flows; see [the output format reference](docs/output_format.md).
+
+## Repository layout
+
+- `src/` — loader, extension model, parser, control-flow and def-use analysis, built-in API models, and taint engine.
+- `tests/` — unit and integration tests and extension fixtures.
+- `samples/` — sample extensions for analysis and regression checks.
+- `datasets/` — Chrome, Edge, and Firefox extension sources and evaluation results. The checked-in manual-verification index covers 337 extension instances and 780 confirmed flows.
+- `docs/` — architecture, loader, analysis, policy, and report-format references.
+
+See [the architecture overview](docs/architecture.md), [the extension loader](docs/extension_loader.md), and [the taint engine](docs/taint_engine.md) for implementation details.
+
+## License
+
+ISC. See [package.json](package.json).
